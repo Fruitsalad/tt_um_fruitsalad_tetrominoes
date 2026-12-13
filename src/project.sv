@@ -30,12 +30,14 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
     .l(button_l), .r(button_r)
   );
 
+  reg prev_vsync;
   reg [9:0] frame;
 
-  always @(negedge vsync, negedge rst_n) begin
+  always @(posedge clk) begin
+    prev_vsync <= vsync;
     if (~rst_n) begin
       frame <= 0;
-    end else begin
+    end else if (!vsync && prev_vsync) begin
       frame <= frame + 1;
     end
   end

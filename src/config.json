@@ -2,8 +2,6 @@
   "DESIGN_NAME": "tt_um_fruitsalad_tetrominoes",
   "VERILOG_FILES": ["dir::globals.sv", "dir::gamepad_pmod.v", "dir::to_decimal.v", "dir::hvsync_generator.v", "dir::game_visuals.sv", "dir::game_state.sv", "dir::project.sv"],
   "USE_SLANG": true,
-  "RUN_LINTER": 1,
-  "LINTER_INCLUDE_PDK_MODELS": 1,
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",

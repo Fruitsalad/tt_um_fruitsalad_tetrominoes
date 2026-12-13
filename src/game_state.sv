@@ -129,8 +129,6 @@ module GameState import Globals::*; (
   always @(posedge clk) begin
     was_even_frame <= is_even_frame;
     if (is_frame_start) begin
-      if (!is_fall_pending)
-        fall_timer <= fall_timer + 1;
       left_hold <= (left ? left_hold + 1 : 0);
       right_hold <= (right ? right_hold + 1 : 0);
     end else begin
@@ -245,6 +243,9 @@ module GameState import Globals::*; (
     prev_down <= down;
     prev_up <= up;
     prev_start <= start;
+
+    if (is_frame_start && !is_fall_pending)
+      fall_timer <= fall_timer + 1;
 
     if (reset || is_game_start) begin
       // Reset
