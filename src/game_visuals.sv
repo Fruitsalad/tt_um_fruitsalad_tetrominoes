@@ -3,6 +3,7 @@
 
 module GameVisuals import Globals::*; (
   input wire clk,
+  input wire reset_n,
   input wire [HEIGHT-1:0] board [0:WIDTH-1],
   input wire [9:0] x,
   input wire [9:0] y,
@@ -13,7 +14,7 @@ module GameVisuals import Globals::*; (
   input wire [3:0] piece_height,
   input wire [5:0] piece_squares,
   input wire game_over,
-  input wire [7:0] level,
+  input wire [6:0] level,
   input wire [15:0] score,
   output reg [1:0] r,
   output reg [1:0] g,
@@ -70,8 +71,8 @@ module GameVisuals import Globals::*; (
     piece_square_index = 5;
     case (piece_width)
       1: piece_square_index = 3'(piece_local_y);
-      2: piece_square_index = 3'(piece_local_x + 4'd2*piece_local_y);
-      3: piece_square_index = 3'(piece_local_x + 4'd3*piece_local_y);
+      2: piece_square_index = 3'(piece_local_x) + 3'd2*3'(piece_local_y);
+      3: piece_square_index = 3'(piece_local_x) + 3'd3*3'(piece_local_y);
       4: piece_square_index = 3'(piece_local_x);
       default: ;
     endcase
@@ -94,21 +95,19 @@ module GameVisuals import Globals::*; (
   wire [1:0] glyph_local_x = text_px_x[1:0];
   wire [3:0] glyph_local_y = text_px_y[3:0];
 
-  wire should_recalc_digits = (x == 0 && y == 0);
-  wire [3:0] level_digits [0:2];
-  wire [3:0] score_digits [0:4];
- 
-  U16ToDecimal score_to_digits(.clk, .rerun(should_recalc_digits), .number(score), .digits(score_digits));
-  U8ToDecimal level_to_digits(.clk, .rerun(should_recalc_digits), .number(level), .digits(level_digits));
- 
-
   wire is_score_last_zero = (digit_x == 9);
   wire is_score = (digit_x >= 4); 
   wire is_level = (digit_x < 3); 
+ 
+  wire should_recalc_digits = (x == 0 && y == 0);
+  wire [3:0] digits [0:4];
+  wire [15:0] current_number = (is_score ? score : 16'(level));
+  U16ToDecimal decimal_converter(.clk, .reset_n, .rerun(should_recalc_digits), .number(current_number), .digits);
+  
   wire [3:0] digit = (
-    is_score_last_zero ? 0 :
-    is_score ? score_digits[4-3'(digit_x - 4'd4)] :
-    is_level ? level_digits[2-2'(digit_x)] : '1
+    is_score_last_zero ? '0 :
+    is_score ? digits[4-5'(digit_x - 4'd4)] :
+    is_level ? digits[2-5'(digit_x)] : '1
   );
 
   reg [14:0] glyph;

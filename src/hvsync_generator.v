@@ -9,10 +9,10 @@ To use:
 - Add a 3-bit (or more) "rgb" output to the top level
 */
 
-module VgaSync(clk, reset, hsync, vsync, display_on, hpos, vpos);
+module VgaSync(clk, reset_n, hsync, vsync, display_on, hpos, vpos);
 
   input clk;
-  input reset;
+  input reset_n;
   output reg hsync, vsync;
   output display_on;
   output reg [9:0] hpos;
@@ -37,28 +37,32 @@ module VgaSync(clk, reset, hsync, vsync, display_on, hpos, vpos);
   parameter V_SYNC_END      = V_DISPLAY + V_BOTTOM + V_SYNC - 1;
   parameter V_MAX           = V_DISPLAY + V_TOP + V_BOTTOM + V_SYNC - 1;
 
-  wire hmaxxed = (hpos == H_MAX) || reset;	// set when hpos is maximum
-  wire vmaxxed = (vpos == V_MAX) || reset;	// set when vpos is maximum
+  wire hmaxxed = (hpos == H_MAX);	// set when hpos is maximum
+  wire vmaxxed = (vpos == V_MAX);	// set when vpos is maximum
   
   // horizontal position counter
-  always @(posedge clk)
+  always @(posedge clk or negedge reset_n)
   begin
-    hsync <= ~(hpos>=H_SYNC_START && hpos<=H_SYNC_END);
-    if(hmaxxed)
+    if (!reset_n) begin
       hpos <= 0;
-    else
-      hpos <= hpos + 1;
+      hsync <= 1;
+    end else begin
+      hsync <= ~(hpos>=H_SYNC_START && hpos<=H_SYNC_END);
+      hpos <= (hmaxxed ? 0 : hpos + 1);
+    end
   end
 
   // vertical position counter
-  always @(posedge clk)
+  always @(posedge clk or negedge reset_n)
   begin
-    vsync <= ~(vpos>=V_SYNC_START && vpos<=V_SYNC_END);
-    if(hmaxxed)
-      if (vmaxxed)
-        vpos <= 0;
-      else
-        vpos <= vpos + 1;
+    if (!reset_n) begin
+      vpos <= 0;
+      vsync <= 1;
+    end else begin
+      vsync <= ~(vpos>=V_SYNC_START && vpos<=V_SYNC_END);
+      if (hmaxxed)
+        vpos <= (vmaxxed ? 0 : vpos + 1);
+    end
   end
   
   // display_on is set when beam is in "safe" visible frame

@@ -3,7 +3,7 @@
 
 module GameState import Globals::*; (
   input wire clk,
-  input wire reset,
+  input wire reset_n,
   input wire [9:0] frame,
   input wire left,
   input wire right,
@@ -19,7 +19,7 @@ module GameState import Globals::*; (
   output X piece_x,
   output Y piece_y,
   output wire game_over,
-  output reg [7:0] level,
+  output reg [6:0] level,
   output reg [15:0] score
 );
   typedef reg [1:0] Rotation;
@@ -68,7 +68,7 @@ module GameState import Globals::*; (
   wire [1:0] curr_rotation = (procedure == PROC_ROTATING ? rotation + 1 : rotation);
 
   reg [9:0] rows_cleared;
-  wire [7:0] next_level = level + 1;
+  wire [6:0] next_level = level + 1;
 
   Column full_rows;
   always @(*) begin
@@ -76,7 +76,9 @@ module GameState import Globals::*; (
     for (int i = 1; i < WIDTH; i += 1)
       full_rows &= board[i];
     
-    level = 8'(rows_cleared / 10'd10);
+    // Normally in Tetris you gain a level every ten rows.
+    // Here it's every 8 rows because it requires less logic.
+    level = rows_cleared[9:3];
   end
 
 
@@ -113,6 +115,14 @@ module GameState import Globals::*; (
   reg signed [3:0] queued_x_movement;
   reg is_start_press_pending;
   wire is_queued_movement_left = (queued_x_movement < 0);
+
+  always @(posedge clk) begin
+    prev_left <= left;
+    prev_right <= right;
+    prev_down <= down;
+    prev_up <= up;
+    prev_start <= start;
+  end
 
 
   // Timing
@@ -237,33 +247,46 @@ module GameState import Globals::*; (
 
   wire is_game_start = (procedure == PROC_GAMEOVER && is_start_press_pending && is_frame_start);
 
-  always @(posedge clk) begin
-    prev_left <= left;
-    prev_right <= right;
-    prev_down <= down;
-    prev_up <= up;
-    prev_start <= start;
+  always @(posedge clk or negedge reset_n) begin
 
-    if (is_frame_start && !is_fall_pending)
-      fall_timer <= fall_timer + 1;
-
-    if (reset || is_game_start) begin
+    if (!reset_n) begin
       // Reset
       for (int x = 0; x < WIDTH; x += 1)
-        board[x] <= 0;  // (x[0] ? {{8{1'b1}}, 10'd0} : {{5{2'b10}}, 10'd0});  // (x[0] ? {10{2'b10}} : {10{2'b01}});
+        board[x] <= 0;
       piece <= PIECE_O;
-      procedure <= (is_game_start ? PROC_NEXT_PIECE : PROC_GAMEOVER);
+      procedure <= PROC_GAMEOVER;
       piece_x_raw <= X'(4);
       piece_y_raw <= 0;
+      proc_x <= 0;
+      proc_y <= 0;
+      local_x <= 0;
+      local_y <= 0;
       rotation <= 0;
       rows_cleared <= 0;
       score <= 0;
       queued_x_movement <= 0;
       queued_rotations <= 0;
       is_start_press_pending <= 0;
+      random <= 0;
+      fall_timer <= 0;
+
+    end else if (is_game_start) begin
+      // Game start (basically reset)
+      for (int x = 0; x < WIDTH; x += 1)
+        board[x] <= 0;
+      procedure <= PROC_NEXT_PIECE;
+      rows_cleared <= 0;
+      score <= 0;
       random <= {7'b1101001, random_seed};
+      queued_x_movement <= 0;
+      queued_rotations <= 0;
+      is_start_press_pending <= 0;
+      fall_timer <= 0;
 
     end else begin
+      if (is_frame_start && !is_fall_pending)
+        fall_timer <= fall_timer + 1;
+
       // Input queueing
       if (is_left_press_or_hold && queued_x_movement != -7)
         queued_x_movement <= queued_x_movement - 1;

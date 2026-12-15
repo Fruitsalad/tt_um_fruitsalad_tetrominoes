@@ -1,8 +1,3 @@
-/*
- * Copyright (c) 2024 Uri Shaked
- * SPDX-License-Identifier: Apache-2.0
- */
- 
 `default_nettype none
 
 
@@ -16,12 +11,17 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
   input  wire       clk,      // clock
   input  wire       rst_n     // reset_n - low to reset
 );
-  wire reset = ~rst_n;
+  reg [1:0] reset_sync;
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) reset_sync <= 2'b00;
+    else reset_sync <= {reset_sync[0], 1'b1};
+  end
+  wire reset_n = reset_sync[1];
 
   wire hsync, vsync, display_on;
   wire [1:0] r, g, b;
   wire [9:0] x, y;
-  VgaSync vga_sync(.clk, .reset, .hsync, .vsync, .display_on, .hpos(x), .vpos(y));
+  VgaSync vga_sync(.clk, .reset_n, .hsync, .vsync, .display_on, .hpos(x), .vpos(y));
 
   wire up, down, left, right, button_a, button_b, button_x, button_y, button_l, button_r, select, start, is_present;
   GamePad gamepad(
@@ -33,13 +33,15 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
   reg prev_vsync;
   reg [9:0] frame;
 
-  always @(posedge clk) begin
-    prev_vsync <= vsync;
-    if (~rst_n) begin
+  always @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      prev_vsync <= 1;
       frame <= 0;
-    end else if (!vsync && prev_vsync) begin
-      frame <= frame + 1;
-    end
+    end else begin
+      prev_vsync <= vsync;
+      if (!vsync && prev_vsync)
+        frame <= frame + 1;
+    end 
   end
 
   wire [HEIGHT-1:0] board [0:WIDTH-1];
@@ -48,15 +50,15 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
   wire [3:0] piece_width, piece_height;
   wire [5:0] piece_squares;
   wire game_over;
-  wire [7:0] level;
+  wire [6:0] level;
   wire [15:0] score;
   GameState game_state(
-    .clk, .reset, .frame, .vsync, .left, .right, .up, .down, .start,
+    .clk, .reset_n, .frame, .vsync, .left, .right, .up, .down, .start,
     .board, .piece_width, .piece_height, .piece_squares, .piece_x, .piece_y, .game_over, .level, .score,
     .random_seed(x[8:0] ^ frame[8:0])
   );
   GameVisuals game_visuals(
-    .clk, .board, .x, .y, .r, .g, .b, .frame, .piece_x, .piece_y, .piece_width, .piece_height, .piece_squares,
+    .clk, .reset_n, .board, .x, .y, .r, .g, .b, .frame, .piece_x, .piece_y, .piece_width, .piece_height, .piece_squares,
     .game_over, .level, .score
   );
   

@@ -2,6 +2,7 @@
 
 module U8ToDecimal(
   input wire clk,
+  input wire reset_n,
   input wire rerun,
   input reg [7:0] number,
   output reg [3:0] digits [0:2]
@@ -20,20 +21,24 @@ module U8ToDecimal(
 
   wire [BITS-1:0] new_buffer = {new_digits[2], new_digits[1], new_digits[0], buffer[7:0]} << 1;
 
-  always @(posedge clk) begin
-    if (rerun) begin
+  always @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      buffer <= 0;
+      remaining <= 0;
+    end else if (rerun) begin
       buffer <= BITS'(number);
       remaining <= 8;
     end else if (remaining != 0) begin
       buffer <= new_buffer;
       remaining <= remaining - 1;
-    end;
+    end
   end
 endmodule
 
 
 module U16ToDecimal(
   input wire clk,
+  input wire reset_n,
   input wire rerun,
   input reg [15:0] number,
   output reg [3:0] digits [0:4]
@@ -52,14 +57,17 @@ module U16ToDecimal(
 
   wire [BITS-1:0] new_buffer = {new_digits[4], new_digits[3], new_digits[2], new_digits[1], new_digits[0], buffer[15:0]} << 1;
 
-  always @(posedge clk) begin
-    if (rerun) begin
+  always @(posedge clk or negedge reset_n) begin
+    if (!reset_n) begin
+      buffer <= 0;
+      remaining <= 0;
+    end else if (rerun) begin
       buffer <= BITS'(number);
       remaining <= 16;
     end else if (remaining != 0) begin
       buffer <= new_buffer;
       remaining <= remaining - 1;
-    end;
+    end
   end
 endmodule
 
