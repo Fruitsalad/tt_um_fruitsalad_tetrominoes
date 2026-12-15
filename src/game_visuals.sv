@@ -4,7 +4,6 @@
 module GameVisuals import Globals::*; (
   input wire clk,
   input wire reset_n,
-  input wire [HEIGHT-1:0] board [0:WIDTH-1],
   input wire [9:0] x,
   input wire [9:0] y,
   input wire [9:0] frame,
@@ -16,6 +15,8 @@ module GameVisuals import Globals::*; (
   input wire game_over,
   input wire [6:0] level,
   input wire [15:0] score,
+  input wire [9:0] visuals_row,
+  output wire [4:0] visuals_board_y,
   output reg [1:0] r,
   output reg [1:0] g,
   output reg [1:0] b
@@ -65,6 +66,8 @@ module GameVisuals import Globals::*; (
   wire [3:0] piece_local_x = tile_x - piece_x;
   wire [4:0] piece_local_y = tile_y - piece_y;
 
+  assign visuals_board_y = tile_y;
+
   reg [2:0] piece_square_index;
 
   always @(*) begin 
@@ -80,7 +83,7 @@ module GameVisuals import Globals::*; (
   wire is_within_piece_bounds = (is_board_area && piece_local_x < piece_width && piece_local_y < 5'(piece_height));
   wire is_piece_square = (is_within_piece_bounds && piece_squares[piece_square_index]);
 
-  wire is_filled = (is_board_area && board[tile_x][tile_y]);
+  wire is_filled = (is_board_area && visuals_row[tile_x]);
   wire is_filled_line = (within_tile_p[1] && !within_tile_p[2]);
 
 
@@ -95,19 +98,26 @@ module GameVisuals import Globals::*; (
   wire [1:0] glyph_local_x = text_px_x[1:0];
   wire [3:0] glyph_local_y = text_px_y[3:0];
 
+  wire should_recalc_level_digits = (x == 0 && y == 0);
+  wire should_recalc_score_digits = (x == 0 && y == 1);
+  wire should_recalc_digits = (should_recalc_level_digits || should_recalc_score_digits);
+
+  reg [3:0] level_digits [0:1];
+  wire [3:0] digits [0:4];
+  wire [15:0] current_number = (should_recalc_score_digits ? score : 16'(level));
+  U16ToDecimal decimal_converter(.clk, .reset_n, .rerun(should_recalc_digits), .number(current_number), .digits);
+
+  always @(posedge clk)
+    if (should_recalc_score_digits)
+      level_digits <= digits[0:1];
+  
   wire is_score_last_zero = (digit_x == 9);
   wire is_score = (digit_x >= 4); 
-  wire is_level = (digit_x < 3); 
- 
-  wire should_recalc_digits = (x == 0 && y == 0);
-  wire [3:0] digits [0:4];
-  wire [15:0] current_number = (is_score ? score : 16'(level));
-  U16ToDecimal decimal_converter(.clk, .reset_n, .rerun(should_recalc_digits), .number(current_number), .digits);
-  
+  wire is_level = (digit_x < 2); 
   wire [3:0] digit = (
     is_score_last_zero ? '0 :
     is_score ? digits[4-5'(digit_x - 4'd4)] :
-    is_level ? digits[2-5'(digit_x)] : '1
+    is_level ? level_digits[1-5'(digit_x)] : '1
   );
 
   reg [14:0] glyph;

@@ -7,5 +7,4 @@ package Globals;
 
   typedef reg [$clog2(WIDTH)-1:0] X;
   typedef reg [$clog2(HEIGHT)-1:0] Y;
-  typedef reg [HEIGHT-1:0] Column;
 endpackage

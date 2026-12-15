@@ -1,6 +1,51 @@
 `ifndef GAME_H
 `define GAME_H
 
+
+module BoardRam (
+  input wire clk,
+  input wire is_writing,
+  input wire [4:0] write_address,
+  input wire [9:0] write_data,
+  input wire [4:0] read_address,
+  output wire [9:0] read_data
+);
+  reg [9:0] write_data_stable;
+  always @(posedge clk) begin
+    write_data_stable <= write_data;
+  end
+
+  reg [9:0] mem [0:19];
+
+  genvar i;
+  generate
+    for (i = 0; i < 20; i += 1) begin : row
+      wire is_writing_row = (is_writing && write_address == i);
+      wire gated_clock;
+
+      `ifndef SIM
+        // By default we use the clockgate standard cell.
+        sg13g2_lgcp_1 clockgate (.CLK(clk), .GATE(is_writing_row), .GCLK(gated_clock));
+      `else
+        // In a simulation we likely don't have a clockgate cell, so we simulate it.
+        reg clockgate_sim;
+        always_latch
+          if (!clk)
+            clockgate_sim = is_writing_row;
+        assign gated_clock = (clk && clockgate_sim);
+      `endif
+
+      always_latch begin
+        if (gated_clock)
+          mem[i] = write_data_stable;
+      end
+    end
+  endgenerate
+  
+  assign read_data = mem[read_address];
+endmodule
+
+
 module GameState import Globals::*; (
   input wire clk,
   input wire reset_n,
@@ -12,7 +57,7 @@ module GameState import Globals::*; (
   input wire start,
   input wire vsync,
   input wire [8:0] random_seed,
-  output Column board [WIDTH-1:0],
+  input wire [4:0] visuals_board_y,
   output reg [3:0] piece_width,
   output reg [3:0] piece_height,
   output reg [5:0] piece_squares,
@@ -20,7 +65,8 @@ module GameState import Globals::*; (
   output Y piece_y,
   output wire game_over,
   output reg [6:0] level,
-  output reg [15:0] score
+  output reg [15:0] score,
+  output wire [9:0] visuals_row
 );
   typedef reg [1:0] Rotation;
   typedef reg [2:0] Piece;
@@ -40,10 +86,12 @@ module GameState import Globals::*; (
   localparam Procedure PROC_ROTATING = 3;
   localparam Procedure PROC_LANDING = 4;
   localparam Procedure PROC_WAITING = 5;  // Waiting for the next frame
-  localparam Procedure PROC_CLEARING = 6;
+  localparam Procedure PROC_CLEARING_ROWS = 6;
   localparam Procedure PROC_GAMEOVER = 7;
-  localparam Procedure PROC_PAUSED = 8;
-  localparam Procedure PROC_NEXT_PIECE = 9;
+  localparam Procedure PROC_GAMESTART = 8;
+  localparam Procedure PROC_PAUSED = 9;
+  localparam Procedure PROC_NEXT_PIECE = 10;
+  localparam Procedure PROC_RESETTING = 11;
 
   wire is_frame_start;
 
@@ -67,19 +115,11 @@ module GameState import Globals::*; (
   wire [1:0] next_rotation = rotation + 1;
   wire [1:0] curr_rotation = (procedure == PROC_ROTATING ? rotation + 1 : rotation);
 
+  // Normally in Tetris you gain a level every ten rows.
+  // Here it's every 8 rows because it requires less logic.
   reg [9:0] rows_cleared;
   wire [6:0] next_level = level + 1;
-
-  Column full_rows;
-  always @(*) begin
-    full_rows = board[0];
-    for (int i = 1; i < WIDTH; i += 1)
-      full_rows &= board[i];
-    
-    // Normally in Tetris you gain a level every ten rows.
-    // Here it's every 8 rows because it requires less logic.
-    level = rows_cleared[9:3];
-  end
+  assign level = rows_cleared[9:3];
 
 
   // PRNG (xorshift16)
@@ -223,6 +263,14 @@ module GameState import Globals::*; (
   
   // The main logic
  
+  wire [9:0] row_data;
+  reg [9:0] row_data_write;
+  reg [4:0] write_row;
+  reg [4:0] read_row;
+  reg is_writing_row;
+
+  assign visuals_row = row_data;
+
   // Piece coordinate used by the current procedure.
   // (in case of falling this is one down, in case of sideways movement this is one to the left or right).
   X proc_x;
@@ -239,22 +287,64 @@ module GameState import Globals::*; (
   wire [$bits(X)-1:0] world_x = proc_x + X'(piece_x_offset) + X'(local_x);
   wire [$bits(Y)-1:0] world_y = proc_y + Y'(piece_y_offset) + Y'(local_y);
 
+  // Used for collision primarily
   wire is_within_bounds = (world_x < WIDTH && (world_y < HEIGHT || world_y > HEIGHT + 4));
   wire piece_has_square = piece_squares[3'(local_x + local_y * piece_width)];
-  wire board_has_square = board[world_x][world_y];
+  wire board_has_square = row_data[world_x];
+
+  // Used for clearing rows. The row proc_y is the destination.
+  wire [4:0] source_row = proc_y - 5'(proc_x);
+  wire source_row_exists = (source_row < HEIGHT);
+  wire is_source_row_full = (source_row_exists && &row_data);
+
   wire is_proc_iterating_through_piece_squares =
     (procedure == PROC_FALLING || procedure == PROC_LANDING || procedure == PROC_MOVING || procedure == PROC_ROTATING);
+  
+  BoardRam board (
+    .clk,
+    .is_writing(is_writing_row),
+    .write_address(write_row),
+    .write_data(row_data_write),
+    .read_address(read_row),
+    .read_data(row_data)
+  );
 
-  wire is_game_start = (procedure == PROC_GAMEOVER && is_start_press_pending && is_frame_start);
+  always @(*) begin
+    read_row = world_y;
+    is_writing_row = 0;
+    write_row = 0;
+    row_data_write = 0;
+    case (procedure)
+      PROC_LANDING: begin
+        is_writing_row = piece_has_square;
+        write_row = world_y;
+        row_data_write = row_data | (10'd1 << world_x);
+      end
+      PROC_RESETTING: begin
+        is_writing_row = 1;
+        write_row = proc_y;
+        row_data_write = 0;
+      end
+      PROC_CLEARING_ROWS: begin
+        is_writing_row = 1;
+        write_row = proc_y;
+        read_row = source_row;
+        row_data_write = (source_row_exists ? row_data : '0);
+      end
+      PROC_WAITING, PROC_GAMEOVER, PROC_PAUSED, PROC_GAMESTART: begin
+        // Note: When the board is being drawn we should always be in one of these
+        // procedures. (Keep in mind that the board is in the center of the screen)
+        read_row = visuals_board_y;
+      end
+      default: ;
+    endcase
+  end
 
   always @(posedge clk or negedge reset_n) begin
-
     if (!reset_n) begin
       // Reset
-      for (int x = 0; x < WIDTH; x += 1)
-        board[x] <= 0;
       piece <= PIECE_O;
-      procedure <= PROC_GAMEOVER;
+      procedure <= PROC_RESETTING;
       piece_x_raw <= X'(4);
       piece_y_raw <= 0;
       proc_x <= 0;
@@ -268,19 +358,6 @@ module GameState import Globals::*; (
       queued_rotations <= 0;
       is_start_press_pending <= 0;
       random <= 0;
-      fall_timer <= 0;
-
-    end else if (is_game_start) begin
-      // Game start (basically reset)
-      for (int x = 0; x < WIDTH; x += 1)
-        board[x] <= 0;
-      procedure <= PROC_NEXT_PIECE;
-      rows_cleared <= 0;
-      score <= 0;
-      random <= {7'b1101001, random_seed};
-      queued_x_movement <= 0;
-      queued_rotations <= 0;
-      is_start_press_pending <= 0;
       fall_timer <= 0;
 
     end else begin
@@ -356,17 +433,12 @@ module GameState import Globals::*; (
           end
         end
         PROC_LANDING: begin
-          if (piece_has_square) begin
-            if (board_has_square) begin
-              procedure <= PROC_GAMEOVER;
-            end
-            board[piece_x + X'(local_x)][piece_y + Y'(local_y)] <= 1;
-          end
-          
-          if (is_last_square) begin
-            procedure <= PROC_CLEARING;
+          if (piece_has_square && board_has_square)
+            procedure <= PROC_GAMEOVER;
+          else if (is_last_square) begin
+            procedure <= PROC_CLEARING_ROWS;
             proc_x <= 0;
-            proc_y <= HEIGHT + 1;
+            proc_y <= HEIGHT - 1;
           end 
         end
         PROC_MOVING: begin
@@ -385,31 +457,26 @@ module GameState import Globals::*; (
             rotation <= next_rotation;
           end
         end
-        PROC_CLEARING: begin
-          // PROC_CLEARING uses proc_y to keep track of the row that we're tracking and proc_x to count full rows
-          reg [HEIGHT-1:0] above_mask, below_mask;
-          above_mask = ~({HEIGHT{1'b1}} << proc_y);
-          below_mask = (~above_mask) << 1;
-
-          if (full_rows[proc_y]) begin
+        PROC_CLEARING_ROWS: begin
+          // PROC_CLEARING_ROWS uses proc_y to keep track of the current row
+          // that we're checking and proc_x for the amount of full rows so far.
+          if (is_source_row_full)
             proc_x <= proc_x + 1;
-            for (int i = 0; i < WIDTH; i += 1) begin
-              board[i] <= ((board[i] & above_mask) << 1) | (board[i] & below_mask);
+          else begin
+            proc_y <= proc_y - 1;
+
+            if (proc_y == 0) begin
+              case (proc_x)
+                0: ;
+                1: score <= score + 4 * 16'(next_level);
+                2: score <= score + 10 * 16'(next_level);
+                3: score <= score + 30 * 16'(next_level);
+                default: score <= score + 120 * 16'(next_level);
+              endcase
+              rows_cleared <= rows_cleared + 10'(proc_x);
+              procedure <= PROC_NEXT_PIECE;
             end
           end
-
-          if (proc_y == HEIGHT) begin
-            case (proc_x)
-              0: ;
-              1: score <= score + 4 * 16'(next_level);
-              2: score <= score + 10 * 16'(next_level);
-              3: score <= score + 30 * 16'(next_level);
-              default: score <= score + 120 * 16'(next_level);
-            endcase
-            rows_cleared <= rows_cleared + 10'(proc_x);
-            procedure <= PROC_NEXT_PIECE;
-          end
-          proc_y <= proc_y + 1;
         end
         PROC_PAUSED: begin
           if (is_start_press_pending) begin
@@ -427,6 +494,34 @@ module GameState import Globals::*; (
             piece_x_raw <= X'(next_piece == PIECE_I ? 3 : 4);
             piece_y_raw <= 0 - 1; 
             rotation <= '0;
+          end
+        end
+        PROC_RESETTING: begin
+          if (proc_y == HEIGHT) begin
+            procedure <= PROC_GAMESTART;
+            rows_cleared <= 0;
+            score <= 0;
+            queued_x_movement <= 0;
+            queued_rotations <= 0;
+            is_start_press_pending <= 0;
+            fall_timer <= 0;
+            piece <= PIECE_O;
+            piece_x_raw <= X'(4);
+            piece_y_raw <= 0;
+          end
+          proc_y <= proc_y + 1;
+        end
+        PROC_GAMESTART: begin
+          if (is_start_press_pending) begin
+            procedure <= PROC_NEXT_PIECE;
+            is_start_press_pending <= 0;
+            random <= {7'b1101001, random_seed};
+          end
+        end
+        PROC_GAMEOVER: begin
+          if (is_start_press_pending && is_frame_start) begin
+            procedure <= PROC_RESETTING;
+            proc_y <= 0;
           end
         end
         default ;

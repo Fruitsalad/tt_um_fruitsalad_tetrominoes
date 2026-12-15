@@ -44,7 +44,6 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
     end 
   end
 
-  wire [HEIGHT-1:0] board [0:WIDTH-1];
   wire [$bits(X)-1:0] piece_x;
   wire [$bits(Y)-1:0] piece_y;
   wire [3:0] piece_width, piece_height;
@@ -52,14 +51,16 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
   wire game_over;
   wire [6:0] level;
   wire [15:0] score;
+  wire [4:0] visuals_board_y;
+  wire [9:0] visuals_row;
   GameState game_state(
     .clk, .reset_n, .frame, .vsync, .left, .right, .up, .down, .start,
-    .board, .piece_width, .piece_height, .piece_squares, .piece_x, .piece_y, .game_over, .level, .score,
-    .random_seed(x[8:0] ^ frame[8:0])
+    .piece_width, .piece_height, .piece_squares, .piece_x, .piece_y, .game_over, .level, .score,
+    .random_seed(x[8:0] ^ frame[8:0]), .visuals_board_y, .visuals_row
   );
   GameVisuals game_visuals(
-    .clk, .reset_n, .board, .x, .y, .r, .g, .b, .frame, .piece_x, .piece_y, .piece_width, .piece_height, .piece_squares,
-    .game_over, .level, .score
+    .clk, .reset_n, .x, .y, .r, .g, .b, .frame, .piece_x, .piece_y, .piece_width, .piece_height, .piece_squares,
+    .game_over, .level, .score, .visuals_board_y, .visuals_row
   );
   
 
