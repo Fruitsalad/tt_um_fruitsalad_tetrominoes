@@ -41,7 +41,7 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
       prev_vsync <= vsync;
       if (!vsync && prev_vsync)
         frame <= frame + 1;
-    end 
+    end
   end
 
   wire [$bits(X)-1:0] piece_x;
@@ -54,7 +54,12 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
   wire [4:0] visuals_board_y;
   wire [9:0] visuals_row;
   GameState game_state(
-    .clk, .reset_n, .frame, .vsync, .left, .right, .up, .down, .start,
+    .clk, .reset_n, .frame, .vsync,
+    .left(left || ui_in[0]),
+    .right(right || ui_in[1]),
+    .up(up || button_a || ui_in[2]),
+    .down(down || ui_in[3]),
+    .start(start || ui_in[7]),
     .piece_width, .piece_height, .piece_squares, .piece_x, .piece_y, .game_over, .level, .score,
     .random_seed(x[8:0] ^ frame[8:0]), .visuals_board_y, .visuals_row
   );
