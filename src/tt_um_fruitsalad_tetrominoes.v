@@ -4,6 +4,11 @@
  * If you're running this in the online VGA simulator, you should enable
  * the gamepad controls.
  *
+ * NOTE: To run this game in the online simulator, you have to uncomment
+ *       a line in game_state.sv (near the top of the file). This project
+ *       normally uses an IHP standard cell that isn't available in the
+ *       simulator.
+ *
  * Controls:
  *  - ui_in[7], start: Start the game, pause or unpause, reset after a game over
  *  - ui_in[0], left: Move piece left

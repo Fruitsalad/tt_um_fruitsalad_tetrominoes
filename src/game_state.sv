@@ -2,6 +2,14 @@
 `define GAME_H
 
 
+
+/*
+ * UNCOMMENT THIS LINE if you are trying to run this in the online simulator:
+ */
+//`define SIM
+
+
+
 module BoardRam (
   input wire clk,
   input wire is_writing,
