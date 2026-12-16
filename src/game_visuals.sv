@@ -98,6 +98,8 @@ module GameVisuals import Globals::*; (
   wire [1:0] glyph_local_x = text_px_x[1:0];
   wire [3:0] glyph_local_y = text_px_y[3:0];
 
+  // We first calculate the level digits and store them, then the score digits.
+  // The double dabble circuit is somewhat large so it's better to have only one.
   wire should_recalc_level_digits = (x == 0 && y == 0);
   wire should_recalc_score_digits = (x == 0 && y == 1);
   wire should_recalc_digits = (should_recalc_level_digits || should_recalc_score_digits);
