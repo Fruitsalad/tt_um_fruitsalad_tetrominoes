@@ -1,39 +1,43 @@
-
 # Tiny Tapeout project information
 project:
   title:        "Tetrominoes"      # Project title
-  author:       ""      # Your name
+  author:       "Fruitsalad"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "A fairly complete clone of Tetris"      # One line description of what your project does
+  description:  "A tiny but surprisingly complete clone of Tetris"      # One line description of what your project does
   language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     25175000       # Clock frequency in Hz (or 0 if not applicable)
 
-  # How many tiles your design occupies? A single tile is about 167x108 uM.
-  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
+  # How many tiles your design occupies? A single tile is about 202x155 uM.
+  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_fruitsalad_tetrominoes"
   
-  # List your project's source files here. Source files must be in ./src and you must list each source file separately, one per line:
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
-    - "project.v"
-    - "hvsync_generator.v"
-    - "game_state.v"
-    - "game_visuals.v"
+    - "tt_um_fruitsalad_tetrominoes.v"
+    - "globals.sv"
     - "gamepad_pmod.v"
     - "to_decimal.v"
+    - "hvsync_generator.v"
+    - "game_visuals.sv"
+    - "game_state.sv"
+    - "tetrominoes.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
+  ui[0]: "left"
+  ui[1]: "right"
+  ui[2]: "rotate"
+  ui[3]: "down"
   ui[4]: "pmod_latch"
   ui[5]: "pmod_clk"
   ui[6]: "pmod_data"
-  ui[7]: ""
+  ui[7]: "start"
 
   # Outputs
   uo[0]: "R1"

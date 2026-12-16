@@ -109,9 +109,13 @@ module GameVisuals import Globals::*; (
   wire [15:0] current_number = (should_recalc_score_digits ? score : 16'(level));
   U16ToDecimal decimal_converter(.clk, .reset_n, .rerun(should_recalc_digits), .number(current_number), .digits);
 
-  always @(posedge clk)
-    if (should_recalc_score_digits)
-      level_digits <= digits[0:1];
+  always @(posedge clk) begin
+    if (should_recalc_score_digits) begin
+      level_digits[0] <= digits[0];
+      level_digits[1] <= digits[1];
+    end
+  end
+    
   
   wire is_score_last_zero = (digit_x == 9);
   wire is_score = (digit_x >= 4); 

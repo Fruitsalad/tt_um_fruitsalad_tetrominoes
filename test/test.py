@@ -57,7 +57,9 @@ async def test_project(dut):
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
-    await ClockCycles(dut.clk, 2)
+    # 4 cycles: the design's 2-stage reset synchronizer and registered hsync
+    # delay the start of the first line relative to rst_n.
+    await ClockCycles(dut.clk, 4)
 
     # Define some functions for capturing lines & frames
 

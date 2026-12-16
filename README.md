@@ -1,3 +1,5 @@
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+
 # Tiny Tapeout Tetrominoes
 
 This is a tiny version of Tetris that fits into a 1x2 IHP Tiny Tapeout tile. It is designed to play almost the same as NES Tetris, with the basic game mechanics, levels, speed and scoring all being very close to NES Tetris. The biggest difference is that it doesn't tell you which piece comes next, as well as the lack of a high score table.

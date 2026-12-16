@@ -47,7 +47,7 @@ module VgaSync(clk, reset_n, hsync, vsync, display_on, hpos, vpos);
       hpos <= 0;
       hsync <= 1;
     end else begin
-      hsync <= ~(hpos>=H_SYNC_START && hpos<=H_SYNC_END);
+      hsync <= !(hpos >= H_SYNC_START && hpos <= H_SYNC_END);
       hpos <= (hmaxxed ? 0 : hpos + 1);
     end
   end
@@ -59,14 +59,14 @@ module VgaSync(clk, reset_n, hsync, vsync, display_on, hpos, vpos);
       vpos <= 0;
       vsync <= 1;
     end else begin
-      vsync <= ~(vpos>=V_SYNC_START && vpos<=V_SYNC_END);
+      vsync <= !(vpos >= V_SYNC_START && vpos <= V_SYNC_END);
       if (hmaxxed)
         vpos <= (vmaxxed ? 0 : vpos + 1);
     end
   end
   
   // display_on is set when beam is in "safe" visible frame
-  assign display_on = (hpos<H_DISPLAY) && (vpos<V_DISPLAY);
+  assign display_on = (hpos < H_DISPLAY) && (vpos < V_DISPLAY);
 
 endmodule
 
