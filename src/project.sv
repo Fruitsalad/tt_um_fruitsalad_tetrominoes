@@ -1,3 +1,18 @@
+/*
+ * Tiny Tapeout Tetrominoes
+ *
+ * If you're running this in the online VGA simulator, you should enable
+ * the gamepad controls.
+ *
+ * Controls:
+ *  - ui_in[7], start: Start the game, pause or unpause, reset after a game over
+ *  - ui_in[0], left: Move piece left
+ *  - ui_in[1], right: Move piece right 
+ *  - ui_in[2], up, A: Rotate piece clockwise
+ *  - ui_in[3], down: Move piece down
+ */
+
+
 `default_nettype none
 
 
@@ -68,12 +83,10 @@ module tt_um_fruitsalad_tetrominoes import Globals::*; (
     .game_over, .level, .score, .visuals_board_y, .visuals_row
   );
   
-
-  // Suppress unused signals warning
-  wire _unused_ok_ = &{
+  wire _dismiss_unused = &{
     ena, ui_in, uio_in,
-    button_a, button_b, button_x, button_y, button_l, button_r,
-    select, start, is_present
+    button_b, button_x, button_y, button_l, button_r,
+    select, is_present
   };
 
   assign uo_out = {
