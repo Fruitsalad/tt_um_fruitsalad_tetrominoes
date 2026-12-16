@@ -146,34 +146,54 @@ module GameVisuals import Globals::*; (
 
   // Final color
 
+  reg [1:0] color;
+  reg [5:0] rgb;
+
+  assign r = rgb[5:4];
+  assign g = rgb[3:2];
+  assign b = rgb[1:0];
+
   always @(*) begin
-    r = 0;
-    g = bg[7:6];
-    b = {1'b1, bg[8]};
+    color = 2'(bg[7]);
+    rgb = 6'b000000;
 
     if (is_outline) begin
-      r = 3; g = 1; b = 1;
+      color = 2;
     end else if (is_outline2) begin
-      r = 3; g = 3; b = 3;
+      color = 3;
     end else if (is_piece_square) begin
-      if (is_filled_line) begin
-        r = 3; g = 3; b = 3;
-      end else if (game_over) begin
-        r = 3; g = 1; b = 1;
-      end else begin
-        r = 2; g = 1; b = 3;
-      end
-    end else if (is_filled) begin
-      if (is_filled_line) begin
-        r = 3; g = 3; b = 3;
-      end else if (game_over) begin
-        r = 2; g = 2; b = 2;
-      end else begin
-        r = 3; g = 1; b = 1;
-      end
-    end else if (is_glyph_pixel) begin
-        r = 3; g = 1; b = 1;
-    end
+      color = (is_filled_line ? 3 : (game_over ? 0 : 1));
+    end else if (is_filled)
+      color = (is_filled_line ? (game_over ? 0 : 3) : (game_over ? 1 : 2));
+    else if (is_glyph_pixel)
+      color = 2;
+
+    case (level[2:1])
+      0: case (color)
+        0: rgb = 6'b100001;
+        1: rgb = 6'b000001;
+        2: rgb = 6'b111001;
+        3: rgb = 6'b111111;
+      endcase
+      1: case (color)
+        0: rgb = 6'b100100;
+        1: rgb = 6'b000001;
+        2: rgb = 6'b111000;
+        3: rgb = 6'b111111;
+      endcase
+      2: case (color)
+        0: rgb = 6'b000100;
+        1: rgb = 6'b000001;
+        2: rgb = 6'b001010;
+        3: rgb = 6'b111111;
+      endcase
+      3: case (color)
+        0: rgb = 6'b010001;
+        1: rgb = 6'b000001;
+        2: rgb = 6'b110111;
+        3: rgb = 6'b111111;
+      endcase
+    endcase
   end
 
   wire _dismiss_unused = &{within_tile_p, bg};
