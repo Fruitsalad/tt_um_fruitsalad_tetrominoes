@@ -134,8 +134,8 @@ module GameVisuals import Globals::*; (
       level_digits[0] <= digits[0];
       level_digits[1] <= digits[1];
     end else if (should_recalc_high_score_digits) begin
-      level_digits[1] <= 10;
-      level_digits[0] <= 11;
+      level_digits[0] <= 15;
+      level_digits[1] <= 15;
     end
   end
     
@@ -162,8 +162,6 @@ module GameVisuals import Globals::*; (
       7: glyph = 15'b100_100_100_100_111;
       8: glyph = 15'b111_101_111_101_111;
       9: glyph = 15'b111_100_111_101_111;
-      10: glyph = 15'b101_101_111_101_101; // H
-      11: glyph = 15'b001_001_001_000_001; // i
       default: glyph = 0;
     endcase
   end
