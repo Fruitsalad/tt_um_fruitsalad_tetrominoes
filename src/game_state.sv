@@ -551,7 +551,7 @@ module GameState import Globals::*; (
           random_piece = random[2:0];
           random <= next_random;
           if (random_piece != PIECE_INVALID && random_piece != next_piece) begin
-            if (piece != PIECE_INVALID)
+            if (next_piece != PIECE_INVALID)
               procedure <= PROC_NONE;
             piece <= next_piece;
             next_piece <= random_piece;
