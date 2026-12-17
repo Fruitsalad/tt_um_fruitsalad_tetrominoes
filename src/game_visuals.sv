@@ -231,7 +231,7 @@ module GameVisuals import Globals::*; (
     endcase
   end
 
-  wire _dismiss_unused = &{within_tile_p, bg};
+  wire _dismiss_unused = &{within_tile_p, bg, text_px_y, frame};
 endmodule
 
 `endif
