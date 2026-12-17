@@ -1,13 +1,9 @@
 /*
- * Tiny Tapeout Tetrominoes
+ * Tiny Tapeout Tetrominoes, a tiny Tetris clone.
  *
- * If you're running this in the online VGA simulator, you should enable
- * the gamepad controls.
- *
- * NOTE: To run this game in the online simulator, you have to uncomment
- *       a line in game_state.sv (near the top of the file). This project
- *       normally uses an IHP standard cell that isn't available in the
- *       simulator.
+ * IF YOU ARE USING THE ONLINE SIMULATOR:
+ *  - Uncomment the defines below, otherwise you'll get a compile error.
+ *  - Enable gamepad controls
  *
  * Controls:
  *  - ui_in[7], start: Start the game, pause or unpause, reset after a game over
@@ -15,9 +11,32 @@
  *  - ui_in[1], right: Move piece right 
  *  - ui_in[2], up, A: Rotate piece clockwise
  *  - ui_in[3], down: Move piece down
+ *
+ * User interface:
+ *  - Level: Bottom left
+ *  - Score: Bottom right
+ *  - High score: Bottom center, small text
+ *
+ * Scoring:
+ *  - Single row: 40 points
+ *  - Two rows: 100 points
+ *  - Three rows: 400 points
+ *  - Four rows: 1200 points
+ *  All scores are multiplied by the current level + 1
+ *  (example: on level 11 clearing four rows gives 14400 points)
  */
 
 `default_nettype none
+
+
+/*
+ * UNCOMMENT THE DEFINES BELOW IF YOU ARE RUNNING THIS IN A SIMULATOR.
+ * Fill in your simulator's framerate in FPS -- it will adjust the gameplay timing.
+ * The full framerate is 60 fps, but in a simulator 10 fps should play just fine.
+ */
+//`define SIM
+//`define FPS 10
+
 
 
 // This module is just a Verilog wrapper for the Tetrominoes module,

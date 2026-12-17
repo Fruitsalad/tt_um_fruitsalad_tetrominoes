@@ -39,6 +39,14 @@ module GameVisuals import Globals::*; (
   localparam NEXT_PIECE_X = 12;
   localparam NEXT_PIECE_Y = 2;
 
+  `ifdef FPS
+  localparam FRAME_RATE = `FPS;
+  `else
+  localparam FRAME_RATE = 60;
+  `endif
+  // The background should scroll at about four pixels per second
+  localparam RAW_BG_SCROLL_START_BIT = $clog2(FRAME_RATE) / 4;
+  localparam BG_SCROLL_START_BIT = (RAW_BG_SCROLL_START_BIT > 8 ? 0 : RAW_BG_SCROLL_START_BIT);
 
 
   // Board, outline and next_piece
@@ -50,7 +58,7 @@ module GameVisuals import Globals::*; (
   wire [9:0] outline_x = world_x + OUTLINE_WIDTH + OUTLINE_MARGIN;
   wire [9:0] outline_y = world_y + OUTLINE_WIDTH + OUTLINE_MARGIN;
 
-  wire [9:0] bg = x + (y >> 2) + frame;
+  wire [9:0] bg = x + (y >> 2) + 10'(frame[9:BG_SCROLL_START_BIT]);
 
   wire [3:0] within_tile_x = world_x[3:0];
   wire [3:0] within_tile_y = world_y[3:0];

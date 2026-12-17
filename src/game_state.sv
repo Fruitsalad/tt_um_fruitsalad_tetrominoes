@@ -110,6 +110,44 @@ module GameState import Globals::*; (
   localparam Procedure PROC_NEXT_PIECE = 10;
   localparam Procedure PROC_RESETTING = 11;
 
+  `ifdef FPS
+  localparam FRAME_RATE = FPS;
+  `else
+  localparam FRAME_RATE = 60;
+  `endif
+
+  localparam RAW_SPEED_0 = (48 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_1 = (43 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_2 = (38 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_3 = (33 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_4 = (28 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_5 = (23 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_6 = (18 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_7 = (13 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_8 = (8 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_9 = (6 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_10 = (5 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_11 = (4 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_12 = (3 * FRAME_RATE) / 60;
+  localparam RAW_SPEED_13 = (2 * FRAME_RATE) / 60;
+
+  localparam SPEED_0 = (RAW_SPEED_0 == 0 ? 1 : RAW_SPEED_0);
+  localparam SPEED_1 = (RAW_SPEED_1 == 0 ? 1 : RAW_SPEED_1);
+  localparam SPEED_2 = (RAW_SPEED_2 == 0 ? 1 : RAW_SPEED_2);
+  localparam SPEED_3 = (RAW_SPEED_3 == 0 ? 1 : RAW_SPEED_3);
+  localparam SPEED_4 = (RAW_SPEED_4 == 0 ? 1 : RAW_SPEED_4);
+  localparam SPEED_5 = (RAW_SPEED_5 == 0 ? 1 : RAW_SPEED_5);
+  localparam SPEED_6 = (RAW_SPEED_6 == 0 ? 1 : RAW_SPEED_6);
+  localparam SPEED_7 = (RAW_SPEED_7 == 0 ? 1 : RAW_SPEED_7);
+  localparam SPEED_8 = (RAW_SPEED_8 == 0 ? 1 : RAW_SPEED_8);
+  localparam SPEED_9 = (RAW_SPEED_9 == 0 ? 1 : RAW_SPEED_9);
+  localparam SPEED_10 = (RAW_SPEED_10 == 0 ? 1 : RAW_SPEED_10);
+  localparam SPEED_11 = (RAW_SPEED_11 == 0 ? 1 : RAW_SPEED_11);
+  localparam SPEED_12 = (RAW_SPEED_12 == 0 ? 1 : RAW_SPEED_12);
+  localparam SPEED_13 = (RAW_SPEED_13 == 0 ? 1 : RAW_SPEED_13);
+
+  localparam HOLD_BITS = (FRAME_RATE > 30 ? 2 : 1);
+
   wire is_frame_start;
 
 
@@ -159,8 +197,8 @@ module GameState import Globals::*; (
   wire is_down_press = (down && !prev_down);
   wire is_start_press = (start && !prev_start);
 
-  reg [1:0] left_hold;
-  reg [1:0] right_hold;
+  reg [HOLD_BITS-1:0] left_hold;
+  reg [HOLD_BITS-1:0] right_hold;
   wire is_left_press_or_hold = (is_left_press || is_frame_start && left_hold == '1);
   wire is_right_press_or_hold = (is_right_press || is_frame_start && right_hold == '1);
 
@@ -203,20 +241,20 @@ module GameState import Globals::*; (
   end
   always @(*) begin
     case (level)
-      0: fall_wait_duration = 48;
-      1: fall_wait_duration = 43;
-      2: fall_wait_duration = 38;
-      3: fall_wait_duration = 33;
-      4: fall_wait_duration = 28;
-      5: fall_wait_duration = 23;
-      6: fall_wait_duration = 18;
-      7: fall_wait_duration = 13;
-      8: fall_wait_duration = 8;
-      9: fall_wait_duration = 6;
-      10, 11, 12: fall_wait_duration = 5;
-      13, 14, 15: fall_wait_duration = 4;
-      16, 17, 18: fall_wait_duration = 3;
-      default: fall_wait_duration = 2;
+      0: fall_wait_duration = SPEED_0;
+      1: fall_wait_duration = SPEED_1;
+      2: fall_wait_duration = SPEED_2;
+      3: fall_wait_duration = SPEED_3;
+      4: fall_wait_duration = SPEED_4;
+      5: fall_wait_duration = SPEED_5;
+      6: fall_wait_duration = SPEED_6;
+      7: fall_wait_duration = SPEED_7;
+      8: fall_wait_duration = SPEED_8;
+      9: fall_wait_duration = SPEED_9;
+      10, 11, 12: fall_wait_duration = SPEED_10;
+      13, 14, 15: fall_wait_duration = SPEED_11;
+      16, 17, 18: fall_wait_duration = SPEED_12;
+      default: fall_wait_duration = SPEED_13;
     endcase
     if (down)
       fall_wait_duration = 1;
