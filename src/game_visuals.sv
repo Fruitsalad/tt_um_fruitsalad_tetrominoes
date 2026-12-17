@@ -15,6 +15,7 @@ module GameVisuals import Globals::*; (
   input wire game_over,
   input wire [6:0] level,
   input wire [15:0] score,
+  input wire [15:0] high_score,
   input wire [9:0] visuals_row,
   output wire [4:0] visuals_board_y,
   output wire is_drawing_next_piece,
@@ -23,10 +24,11 @@ module GameVisuals import Globals::*; (
   output reg [1:0] b
 );
   localparam TILE_WIDTH = 16;
+  localparam TEXT_AREA_HEIGHT = 64;
   localparam BOARD_WIDTH_PX = WIDTH * TILE_WIDTH;
   localparam BOARD_HEIGHT_PX = HEIGHT * TILE_WIDTH;
   localparam BOARD_X = (SCREEN_WIDTH - BOARD_WIDTH_PX) / 2;
-  localparam BOARD_Y = (SCREEN_HEIGHT - BOARD_HEIGHT_PX) / 2;
+  localparam BOARD_Y = (SCREEN_HEIGHT - BOARD_HEIGHT_PX - TEXT_AREA_HEIGHT/2) / 2;
   localparam OUTLINE_WIDTH = 5;
   localparam OUTLINE_MARGIN = 3;
   localparam OUTLINE_AREA_WIDTH = BOARD_WIDTH_PX + 2 * OUTLINE_WIDTH + 2 * OUTLINE_MARGIN;
@@ -34,7 +36,6 @@ module GameVisuals import Globals::*; (
   localparam TEXT_X = BOARD_X + 2;
   localparam TEXT_Y = BOARD_Y + BOARD_HEIGHT_PX + 20;
   localparam TEXT_AREA_WIDTH = BOARD_WIDTH_PX;
-  localparam TEXT_AREA_HEIGHT = 64;
   localparam NEXT_PIECE_X = 12;
   localparam NEXT_PIECE_Y = 2;
 
@@ -102,50 +103,67 @@ module GameVisuals import Globals::*; (
   wire [5:0] text_px_x = text_local_x[7:2];
   wire [3:0] text_px_y = text_local_y[5:2];
   wire [3:0] digit_x = text_px_x[5:2];
+  wire digit_y = text_px_y[3];
   wire [1:0] glyph_local_x = text_px_x[1:0];
-  wire [3:0] glyph_local_y = text_px_y[3:0];
+  wire [2:0] glyph_local_y = text_px_y[2:0];
 
   // We first calculate the level digits and store them, then the score digits.
   // The double dabble circuit is somewhat large so it's better to have only one.
   wire should_recalc_level_digits = (x == 0 && y == 0);
   wire should_recalc_score_digits = (x == 0 && y == 1);
-  wire should_recalc_digits = (should_recalc_level_digits || should_recalc_score_digits);
+  wire should_recalc_high_score_digits = (x == 0 && y == TEXT_Y + 32);
+  wire should_recalc_digits = (
+    should_recalc_level_digits
+    || should_recalc_score_digits
+    || should_recalc_high_score_digits
+  );
 
   reg [3:0] level_digits [0:1];
   wire [3:0] digits [0:4];
-  wire [15:0] current_number = (should_recalc_score_digits ? score : 16'(level));
-  U16ToDecimal decimal_converter(.clk, .reset_n, .rerun(should_recalc_digits), .number(current_number), .digits);
+  wire [15:0] current_number = (
+    should_recalc_score_digits ? score :
+    should_recalc_level_digits ? 16'(level) : high_score
+  );
+  U16ToDecimal decimal_converter(
+    .clk, .reset_n, .rerun(should_recalc_digits),
+    .number(current_number), .digits
+  );
 
   always @(posedge clk) begin
     if (should_recalc_score_digits) begin
       level_digits[0] <= digits[0];
       level_digits[1] <= digits[1];
+    end else if (should_recalc_high_score_digits) begin
+      level_digits[1] <= 10;
+      level_digits[0] <= 11;
     end
   end
     
   
   wire is_score_last_zero = (digit_x == 9);
-  wire is_score = (digit_x >= 4); 
-  wire is_level = (digit_x < 2); 
+  wire is_score_or_high_score = (digit_x >= 4); 
+  wire is_level_or_hi = (digit_x < 2); 
   wire [3:0] digit = (
     is_score_last_zero ? '0 :
-    is_score ? digits[4-5'(digit_x - 4'd4)] :
-    is_level ? level_digits[1-5'(digit_x)] : '1
+    is_score_or_high_score ? digits[4-5'(digit_x - 4'd4)] :
+    is_level_or_hi ? level_digits[1-5'(digit_x)] : '1
   );
 
   reg [14:0] glyph;
   always @(*) begin
     case (digit)
-      4'd0: glyph = 15'b111_101_101_101_111;
-      4'd1: glyph = 15'b111_010_010_011_010;
-      4'd2: glyph = 15'b111_001_111_100_111;
-      4'd3: glyph = 15'b111_100_111_100_111;
-      4'd4: glyph = 15'b100_100_111_101_101;
-      4'd5: glyph = 15'b111_100_111_001_111;
-      4'd6: glyph = 15'b111_101_111_001_111;
-      4'd7: glyph = 15'b100_100_100_100_111;
-      4'd8: glyph = 15'b111_101_111_101_111;
-      4'd9: glyph = 15'b111_100_111_101_111;
+      0: glyph = 15'b111_101_101_101_111;
+      1: glyph = 15'b111_010_010_011_010;
+      2: glyph = 15'b111_001_111_100_111;
+      3: glyph = 15'b111_100_111_100_111;
+      4: glyph = 15'b100_100_111_101_101;
+      5: glyph = 15'b111_100_111_001_111;
+      6: glyph = 15'b111_101_111_001_111;
+      7: glyph = 15'b100_100_100_100_111;
+      8: glyph = 15'b111_101_111_101_111;
+      9: glyph = 15'b111_100_111_101_111;
+      10: glyph = 15'b101_101_111_101_101; // H
+      11: glyph = 15'b001_001_001_000_001; // i
       default: glyph = 0;
     endcase
   end

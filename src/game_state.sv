@@ -81,6 +81,7 @@ module GameState import Globals::*; (
   output wire game_over,
   output reg [6:0] level,
   output reg [15:0] score,
+  output reg [15:0] high_score,
   output wire [9:0] visuals_row
 );
   typedef reg [1:0] Rotation;
@@ -376,6 +377,7 @@ module GameState import Globals::*; (
       rotation <= 0;
       rows_cleared <= 0;
       score <= 0;
+      high_score <= 100;
       queued_x_movement <= 0;
       queued_rotations <= 0;
       is_start_press_pending <= 0;
@@ -547,6 +549,8 @@ module GameState import Globals::*; (
           if (is_start_press_pending && is_frame_start) begin
             procedure <= PROC_RESETTING;
             proc_y <= 0;
+            if (score > high_score)
+              high_score <= score;
           end
         end
         default ;
