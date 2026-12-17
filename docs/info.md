@@ -1,6 +1,6 @@
 ## How it works
 
-This is a tiny version of Tetris. In Tetris, pieces fall onto the playing field and you control where they land. You lose when your tower of pieces reaches the top of the screen. Fill every tile of a row to clear that row and stave off defeat. The game starts off slow, but gradually speeds up (although in the online VGA simulator the game is always pretty slow due to the low framerate).
+This is a tiny version of Tetris. In Tetris, pieces fall onto the playing field and you control where they land. You lose when your tower of pieces reaches the top of the screen. Fill every tile of a row to clear that row and stave off defeat. The game starts off slow, but gradually speeds up.
 
 ![Gameplay image](img1.png)
 
@@ -15,6 +15,12 @@ You can play the game with either the `ui_in` pins or using the [Gamepad PMOD](h
 | `ui_in[1]` | `Right`   | Move piece right | 
 | `ui_in[2]` | `Up`, `A` | Rotate piece clockwise |
 | `ui_in[3]` | `Down`    | Move piece down |
+
+| Number | Position | Size |
+|--------|----------|------|
+| Level  | Bottom left | Big |
+| Score  | Bottom right | Big |
+| High score | Bottom center | Small |
 
 ## External hardware
 
