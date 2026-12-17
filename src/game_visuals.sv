@@ -24,7 +24,7 @@ module GameVisuals import Globals::*; (
   output reg [1:0] b
 );
   localparam TILE_WIDTH = 16;
-  localparam TEXT_AREA_HEIGHT = 64;
+  localparam TEXT_AREA_HEIGHT = 48;
   localparam BOARD_WIDTH_PX = WIDTH * TILE_WIDTH;
   localparam BOARD_HEIGHT_PX = HEIGHT * TILE_WIDTH;
   localparam BOARD_X = (SCREEN_WIDTH - BOARD_WIDTH_PX) / 2;
@@ -99,11 +99,11 @@ module GameVisuals import Globals::*; (
 
   wire [9:0] text_local_x = x - TEXT_X;
   wire [9:0] text_local_y = y - TEXT_Y;
+  wire is_high_score_area = (text_local_y > 30);
   wire is_in_text_area = (text_local_x < TEXT_AREA_WIDTH && text_local_y < TEXT_AREA_HEIGHT);
-  wire [5:0] text_px_x = text_local_x[7:2];
-  wire [3:0] text_px_y = text_local_y[5:2];
+  wire [5:0] text_px_x = (is_high_score_area ? text_local_x[6:1] - 12 : text_local_x[7:2]);
+  wire [3:0] text_px_y = (is_high_score_area ? text_local_y[4:1] : text_local_y[5:2]);
   wire [3:0] digit_x = text_px_x[5:2];
-  wire digit_y = text_px_y[3];
   wire [1:0] glyph_local_x = text_px_x[1:0];
   wire [2:0] glyph_local_y = text_px_y[2:0];
 
@@ -141,12 +141,12 @@ module GameVisuals import Globals::*; (
     
   
   wire is_score_last_zero = (digit_x == 9);
-  wire is_score_or_high_score = (digit_x >= 4); 
-  wire is_level_or_hi = (digit_x < 2); 
+  wire is_score_or_high_score = (digit_x >= 4 && digit_x < 9); 
+  wire is_level = (digit_x < 2); 
   wire [3:0] digit = (
     is_score_last_zero ? '0 :
     is_score_or_high_score ? digits[4-5'(digit_x - 4'd4)] :
-    is_level_or_hi ? level_digits[1-5'(digit_x)] : '1
+    is_level ? level_digits[1-5'(digit_x)] : '1
   );
 
   reg [14:0] glyph;
