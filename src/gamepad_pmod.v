@@ -48,7 +48,7 @@
 module gamepad_pmod_driver #(
     parameter BIT_WIDTH = 24
 ) (
-    input wire rst_n,
+    input wire reset_n,
     input wire clk,
     input wire pmod_data,
     input wire pmod_clk,
@@ -65,8 +65,8 @@ module gamepad_pmod_driver #(
   reg [1:0] pmod_clk_sync;
   reg [1:0] pmod_latch_sync;
 
-  always @(posedge clk) begin
-    if (~rst_n) begin
+  always @(posedge clk or negedge reset_n) begin
+    if (~reset_n) begin
       pmod_data_sync  <= 2'b0;
       pmod_clk_sync   <= 2'b0;
       pmod_latch_sync <= 2'b0;
@@ -77,8 +77,8 @@ module gamepad_pmod_driver #(
     end
   end
 
-  always @(posedge clk) begin
-    if (~rst_n) begin
+  always @(posedge clk or negedge reset_n) begin
+    if (~reset_n) begin
       /* set data and shift registers to all ones
        * such that it is detected as "not present" yet.
        */
@@ -162,7 +162,7 @@ endmodule
  *   - `is_present` indicates whether the controller is connected (`1` = connected, `0` = not detected).
  */
 module GamePad (
-    input wire rst_n,
+    input wire reset_n,
     input wire clk,
     input wire pmod_data,
     input wire pmod_clk,
@@ -188,7 +188,7 @@ module GamePad (
   gamepad_pmod_driver #(
       .BIT_WIDTH(12)
   ) driver (
-      .rst_n(rst_n),
+      .reset_n(reset_n),
       .clk(clk),
       .pmod_data(pmod_data),
       .pmod_clk(pmod_clk),

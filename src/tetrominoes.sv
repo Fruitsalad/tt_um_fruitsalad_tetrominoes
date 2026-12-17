@@ -40,7 +40,7 @@ module Tetrominoes import Globals::*; (
 
   wire up, down, left, right, button_a, button_b, button_x, button_y, button_l, button_r, select, start, is_present;
   GamePad gamepad(
-    .clk, .rst_n(reset_n), .pmod_data(ui_in[6]), .pmod_clk(ui_in[5]), .pmod_latch(ui_in[4]),
+    .clk, .reset_n, .pmod_data(ui_in[6]), .pmod_clk(ui_in[5]), .pmod_latch(ui_in[4]),
     .up, .down, .left, .right, .start, .select, .is_present, .a(button_a), .b(button_b), .x(button_x), .y(button_y),
     .l(button_l), .r(button_r)
   );
