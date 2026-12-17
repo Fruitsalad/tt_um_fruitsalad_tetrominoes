@@ -29,5 +29,5 @@ You can play this game either with the `ui_in` pins or with the [Gamepad PMOD](h
 
 ![Gameplay screenshot](docs/img2.png)
 
-<small>This screenshot is from playing at a very low framerate, from before I adjusted the game speed to the simulator's framerate. I'm not actually that good at Tetris :(</small>
+<sub>This screenshot is from playing at a very low framerate, from before I adjusted the game speed to the simulator's framerate. I'm not actually that good at Tetris :(</sub>
 
