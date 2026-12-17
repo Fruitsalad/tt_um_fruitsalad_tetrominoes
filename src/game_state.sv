@@ -111,7 +111,7 @@ module GameState import Globals::*; (
   localparam Procedure PROC_RESETTING = 11;
 
   `ifdef FPS
-  localparam FRAME_RATE = FPS;
+  localparam FRAME_RATE = `FPS;
   `else
   localparam FRAME_RATE = 60;
   `endif
