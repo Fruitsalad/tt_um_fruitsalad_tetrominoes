@@ -63,9 +63,16 @@ module GameState import Globals::*; (
   input wire up,
   input wire down,
   input wire start,
+  // Gameplay is processed during vsync.
   input wire vsync,
   input wire [8:0] random_seed,
+  // We need to know which Y coordinate is being drawn so that
+  // we can have the right row loaded at the right time.
   input wire [4:0] visuals_board_y,
+  // When we're drawing the next piece, we transmit the piece
+  // information of next_piece instead of the current piece.
+  // (That being: piece_width, piece_height and piece_squares)
+  input wire is_drawing_next_piece,
   output reg [3:0] piece_width,
   output reg [3:0] piece_height,
   output reg [5:0] piece_squares,
@@ -87,6 +94,7 @@ module GameState import Globals::*; (
   localparam Piece PIECE_Z = 4;
   localparam Piece PIECE_L = 5;
   localparam Piece PIECE_J = 6;
+  localparam Piece PIECE_INVALID = 7;
 
   localparam Procedure PROC_NONE = 0;
   localparam Procedure PROC_FALLING = 1;
@@ -108,6 +116,7 @@ module GameState import Globals::*; (
 
   Procedure procedure;
   Piece piece;
+  Piece next_piece;
   Rotation rotation;
   assign game_over = (procedure == PROC_GAMEOVER);
 
@@ -117,11 +126,6 @@ module GameState import Globals::*; (
   reg piece_y_offset;
   assign piece_x = piece_x_raw + X'(piece_x_offset);
   assign piece_y = piece_y_raw + Y'(piece_y_offset);
-
-  // During PROC_ROTATING, we use `next_rotation` to determine the piece squares
-  // instead of `rotation`.
-  wire [1:0] next_rotation = rotation + 1;
-  wire [1:0] curr_rotation = (procedure == PROC_ROTATING ? rotation + 1 : rotation);
 
   // Normally in Tetris you gain a level every ten rows.
   // Here it's every 8 rows because it requires less logic.
@@ -220,6 +224,15 @@ module GameState import Globals::*; (
 
   // Piece squares, offset and size
 
+  wire [1:0] next_rotation = rotation + 1;
+
+  wire [2:0] proc_piece = (is_drawing_next_piece ? next_piece : piece);
+  wire [1:0] proc_rotation = (
+    procedure == PROC_ROTATING ? next_rotation :
+    is_drawing_next_piece ? 0 : rotation
+  );
+
+
   always @(*) begin
     piece_squares = 6'b001111;
     piece_width = 4'd3;
@@ -227,18 +240,18 @@ module GameState import Globals::*; (
     piece_x_offset = 0;
     piece_y_offset = 0;
 
-    if (piece == PIECE_O) begin
+    if (proc_piece == PIECE_O) begin
       piece_squares = 6'b001111;
       piece_width = 4'd2;
       piece_height = 4'd2;
-    end else if (piece == PIECE_I) begin
+    end else if (proc_piece == PIECE_I) begin
       piece_squares = 6'b001111; 
-      piece_width = (curr_rotation[0] ? 4'd1 : 4'd4);
-      piece_height = (curr_rotation[0] ? 4'd4 : 4'd1);
-      piece_x_offset = curr_rotation[0];
-      piece_y_offset = !curr_rotation[0];
+      piece_width = (proc_rotation[0] ? 4'd1 : 4'd4);
+      piece_height = (proc_rotation[0] ? 4'd4 : 4'd1);
+      piece_x_offset = proc_rotation[0];
+      piece_y_offset = !proc_rotation[0];
     end else begin
-      case (piece)
+      case (proc_piece)
         PIECE_T: piece_squares = 6'b111010;
         PIECE_S: piece_squares = 6'b110011;
         PIECE_Z: piece_squares = 6'b011110;
@@ -246,24 +259,24 @@ module GameState import Globals::*; (
         PIECE_J: piece_squares = 6'b111100;
         default: ;
       endcase
-      if (curr_rotation[0]) begin
+      if (proc_rotation[0]) begin
         reg [3:0] temp;
         temp = piece_width;
         piece_width = piece_height;
         piece_height = temp;
       end
-      case (curr_rotation)
+      case (proc_rotation)
         0: ;
         1: piece_squares = {piece_squares[2], piece_squares[5], piece_squares[1], piece_squares[4], piece_squares[0], piece_squares[3]};
         2: piece_squares = {piece_squares[0], piece_squares[1], piece_squares[2], piece_squares[3], piece_squares[4], piece_squares[5]};
         3: piece_squares = {piece_squares[3], piece_squares[0], piece_squares[4], piece_squares[1], piece_squares[5], piece_squares[2]};
       endcase
-      if (piece == PIECE_L || piece == PIECE_J || piece == PIECE_T) begin
-        piece_x_offset = (curr_rotation == 1 ? 1 : 0);
-        piece_y_offset = (curr_rotation == 2 ? 1 : 0);
+      if (proc_piece == PIECE_L || proc_piece == PIECE_J || proc_piece == PIECE_T) begin
+        piece_x_offset = (proc_rotation == 1 ? 1 : 0);
+        piece_y_offset = (proc_rotation == 2 ? 1 : 0);
       end else begin
-        piece_x_offset = curr_rotation[0];
-        piece_y_offset = !curr_rotation[0];
+        piece_x_offset = proc_rotation[0];
+        piece_y_offset = !proc_rotation[0];
       end
     end
   end
@@ -352,6 +365,7 @@ module GameState import Globals::*; (
     if (!reset_n) begin
       // Reset
       piece <= PIECE_O;
+      next_piece <= PIECE_INVALID;
       procedure <= PROC_RESETTING;
       piece_x_raw <= X'(4);
       piece_y_raw <= 0;
@@ -493,12 +507,14 @@ module GameState import Globals::*; (
           end
         end
         PROC_NEXT_PIECE: begin
-          reg[2:0] next_piece;
-          next_piece = random[2:0];
+          reg[2:0] random_piece;
+          random_piece = random[2:0];
           random <= next_random;
-          if (random[2:0] != 7 && next_piece != piece) begin
-            procedure <= PROC_NONE;
+          if (random_piece != PIECE_INVALID && random_piece != next_piece) begin
+            if (piece != PIECE_INVALID)
+              procedure <= PROC_NONE;
             piece <= next_piece;
+            next_piece <= random_piece;
             piece_x_raw <= X'(next_piece == PIECE_I ? 3 : 4);
             piece_y_raw <= 0 - 1; 
             rotation <= '0;
@@ -522,6 +538,7 @@ module GameState import Globals::*; (
         PROC_GAMESTART: begin
           if (is_start_press_pending) begin
             procedure <= PROC_NEXT_PIECE;
+            next_piece <= PIECE_INVALID;
             is_start_press_pending <= 0;
             random <= {7'b1101001, random_seed};
           end

@@ -17,6 +17,7 @@ module GameVisuals import Globals::*; (
   input wire [15:0] score,
   input wire [9:0] visuals_row,
   output wire [4:0] visuals_board_y,
+  output wire is_drawing_next_piece,
   output reg [1:0] r,
   output reg [1:0] g,
   output reg [1:0] b
@@ -34,9 +35,14 @@ module GameVisuals import Globals::*; (
   localparam TEXT_Y = BOARD_Y + BOARD_HEIGHT_PX + 20;
   localparam TEXT_AREA_WIDTH = BOARD_WIDTH_PX;
   localparam TEXT_AREA_HEIGHT = 64;
+  localparam NEXT_PIECE_X = 12;
+  localparam NEXT_PIECE_Y = 2;
 
 
-  // Board & outline
+
+  // Board, outline and next_piece
+  // `next_piece` is integrated somewhat hackily: When we're drawing to the right
+  // of the board we swap out some variables with hardcoded values for next_piece.
 
   wire [9:0] world_x = x - BOARD_X;
   wire [9:0] world_y = y - BOARD_Y;
@@ -60,16 +66,17 @@ module GameVisuals import Globals::*; (
   wire is_outline2 = (!is_outline && is_within_outline_area
     && (outline_x < OUTLINE_WIDTH + 1 || outline_y < OUTLINE_WIDTH + 1
         || outline_x >= OUTLINE_AREA_WIDTH - OUTLINE_WIDTH - 1 || outline_y >= OUTLINE_AREA_HEIGHT - OUTLINE_WIDTH - 1));
-
+  
   wire [3:0] tile_x = world_x[7:4];
   wire [4:0] tile_y = world_y[8:4];
-  wire [3:0] piece_local_x = tile_x - piece_x;
-  wire [4:0] piece_local_y = tile_y - piece_y;
 
+  assign is_drawing_next_piece = (is_board_area && tile_x >= NEXT_PIECE_X);
   assign visuals_board_y = tile_y;
 
-  reg [2:0] piece_square_index;
+  wire [3:0] piece_local_x = tile_x - (is_drawing_next_piece ? NEXT_PIECE_X : piece_x);
+  wire [4:0] piece_local_y = tile_y - (is_drawing_next_piece ? NEXT_PIECE_Y : piece_y);
 
+  reg [2:0] piece_square_index;
   always @(*) begin 
     piece_square_index = 5;
     case (piece_width)
@@ -80,7 +87,7 @@ module GameVisuals import Globals::*; (
       default: ;
     endcase
   end
-  wire is_within_piece_bounds = (is_board_area && piece_local_x < piece_width && piece_local_y < 5'(piece_height));
+  wire is_within_piece_bounds = ((is_board_area || is_drawing_next_piece) && piece_local_x < piece_width && piece_local_y < 5'(piece_height));
   wire is_piece_square = (is_within_piece_bounds && piece_squares[piece_square_index]);
 
   wire is_filled = (is_board_area && visuals_row[tile_x]);
@@ -165,9 +172,9 @@ module GameVisuals import Globals::*; (
       color = 2;
     end else if (is_outline2) begin
       color = 3;
-    end else if (is_piece_square) begin
+    end else if (is_piece_square && !is_drawing_next_piece) begin
       color = (is_filled_line ? 3 : (game_over ? 0 : 1));
-    end else if (is_filled)
+    end else if (is_filled || (is_piece_square && is_drawing_next_piece))
       color = (is_filled_line ? (game_over ? 0 : 3) : (game_over ? 1 : 2));
     else if (is_glyph_pixel)
       color = 2;

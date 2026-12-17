@@ -68,6 +68,7 @@ module Tetrominoes import Globals::*; (
   wire [15:0] score;
   wire [4:0] visuals_board_y;
   wire [9:0] visuals_row;
+  wire is_drawing_next_piece;
   GameState game_state(
     .clk, .reset_n, .frame, .vsync,
     .left(left || ui_in[0]),
@@ -76,11 +77,11 @@ module Tetrominoes import Globals::*; (
     .down(down || ui_in[3]),
     .start(start || ui_in[7]),
     .piece_width, .piece_height, .piece_squares, .piece_x, .piece_y, .game_over, .level, .score,
-    .random_seed(x[8:0] ^ frame[8:0]), .visuals_board_y, .visuals_row
+    .random_seed(x[8:0] ^ frame[8:0]), .visuals_board_y, .visuals_row, .is_drawing_next_piece
   );
   GameVisuals game_visuals(
     .clk, .reset_n, .x, .y, .r, .g, .b, .frame, .piece_x, .piece_y, .piece_width, .piece_height, .piece_squares,
-    .game_over, .level, .score, .visuals_board_y, .visuals_row
+    .game_over, .level, .score, .visuals_board_y, .visuals_row, .is_drawing_next_piece
   );
   
   wire _dismiss_unused = &{
